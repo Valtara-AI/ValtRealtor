@@ -1,8 +1,10 @@
 "use client";
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Eye, EyeOff, ShieldAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { loginRateLimiter } from '../../lib/rate-limiter';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Checkbox } from '../ui/checkbox';
@@ -17,17 +19,96 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [rateLimitInfo, setRateLimitInfo] = useState<{ blocked: boolean; message: string; retryAfter: number | null }>({
+    blocked: false,
+    message: '',
+    retryAfter: null
+  });
+
+  // Check rate limit status on component mount and email change
+  useEffect(() => {
+    if (email) {
+      const status = loginRateLimiter.check(email.toLowerCase());
+      setRateLimitInfo({
+        blocked: !status.allowed,
+        message: status.message,
+        retryAfter: status.retryAfter
+      });
+    }
+  }, [email]);
+
+  // Countdown timer for lockout
+  useEffect(() => {
+    if (rateLimitInfo.retryAfter && rateLimitInfo.retryAfter > 0) {
+      const timer = setInterval(() => {
+        setRateLimitInfo(prev => {
+          if (!prev.retryAfter || prev.retryAfter <= 1000) {
+            // Lockout expired, re-check status
+            if (email) {
+              const status = loginRateLimiter.check(email.toLowerCase());
+              return {
+                blocked: !status.allowed,
+                message: status.message,
+                retryAfter: status.retryAfter
+              };
+            }
+            return { blocked: false, message: '', retryAfter: null };
+          }
+          const newRetryAfter = prev.retryAfter - 1000;
+          const minutes = Math.ceil(newRetryAfter / 1000 / 60);
+          return {
+            ...prev,
+            retryAfter: newRetryAfter,
+            message: `Too many attempts. Please try again in ${minutes} minute${minutes > 1 ? 's' : ''}.`
+          };
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [rateLimitInfo.retryAfter, email]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+
+    // Check rate limit before attempting login
+    const rateLimitStatus = loginRateLimiter.check(email.toLowerCase());
+    if (!rateLimitStatus.allowed) {
+      setRateLimitInfo({
+        blocked: true,
+        message: rateLimitStatus.message,
+        retryAfter: rateLimitStatus.retryAfter
+      });
+      return;
+    }
+
     setIsLoading(true);
     
     // Simulate login process
     await new Promise(resolve => setTimeout(resolve, 1000));
     
-    setIsLoading(false);
-    // After a successful login navigate into the app
-    router.push('/app');
+    // TODO: Replace with actual authentication
+    // For demo purposes, simulate success. In real app, check credentials here.
+    const loginSuccess = true; // This should come from your auth API
+    
+    if (loginSuccess) {
+      // Clear rate limit on successful login
+      loginRateLimiter.recordSuccess(email.toLowerCase());
+      setIsLoading(false);
+      router.push('/app');
+    } else {
+      // Record failed attempt
+      loginRateLimiter.recordFailure(email.toLowerCase());
+      const newStatus = loginRateLimiter.check(email.toLowerCase());
+      setRateLimitInfo({
+        blocked: !newStatus.allowed,
+        message: newStatus.message,
+        retryAfter: newStatus.retryAfter
+      });
+      setError('Invalid email or password. Please try again.');
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -59,6 +140,33 @@ export function LoginPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              {/* Rate Limit Warning */}
+              {rateLimitInfo.blocked && (
+                <Alert variant="destructive">
+                  <ShieldAlert className="h-4 w-4" />
+                  <AlertTitle>Account Temporarily Locked</AlertTitle>
+                  <AlertDescription>
+                    {rateLimitInfo.message}
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {/* Login Error */}
+              {error && !rateLimitInfo.blocked && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              {/* Warning when attempts are running low */}
+              {rateLimitInfo.message && !rateLimitInfo.blocked && (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{rateLimitInfo.message}</AlertDescription>
+                </Alert>
+              )}
+
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
@@ -117,9 +225,9 @@ export function LoginPage() {
                 <Button 
                   type="submit" 
                   className="w-full" 
-                  disabled={isLoading}
+                  disabled={isLoading || rateLimitInfo.blocked}
                 >
-                  {isLoading ? 'Signing in...' : 'Sign in'}
+                  {isLoading ? 'Signing in...' : rateLimitInfo.blocked ? 'Locked' : 'Sign in'}
                 </Button>
               </form>
 

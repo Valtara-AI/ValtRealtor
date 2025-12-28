@@ -1,7 +1,9 @@
 "use client";
-import { ArrowLeft, CheckCircle, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle, Eye, EyeOff, ShieldAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { signupRateLimiter } from '../../lib/rate-limiter';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Checkbox } from '../ui/checkbox';
@@ -26,6 +28,49 @@ export function SignupPage() {
     acceptMarketing: false
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [rateLimitInfo, setRateLimitInfo] = useState<{ blocked: boolean; message: string; retryAfter: number | null }>({
+    blocked: false,
+    message: '',
+    retryAfter: null
+  });
+
+  // Check rate limit on mount using IP-based identifier (simulated with a constant for client-side)
+  useEffect(() => {
+    const identifier = 'signup_attempt'; // In production, use IP from server
+    const status = signupRateLimiter.check(identifier);
+    setRateLimitInfo({
+      blocked: !status.allowed,
+      message: status.message,
+      retryAfter: status.retryAfter
+    });
+  }, []);
+
+  // Countdown timer for lockout
+  useEffect(() => {
+    if (rateLimitInfo.retryAfter && rateLimitInfo.retryAfter > 0) {
+      const timer = setInterval(() => {
+        setRateLimitInfo(prev => {
+          if (!prev.retryAfter || prev.retryAfter <= 1000) {
+            const status = signupRateLimiter.check('signup_attempt');
+            return {
+              blocked: !status.allowed,
+              message: status.message,
+              retryAfter: status.retryAfter
+            };
+          }
+          const newRetryAfter = prev.retryAfter - 1000;
+          const minutes = Math.ceil(newRetryAfter / 1000 / 60);
+          return {
+            ...prev,
+            retryAfter: newRetryAfter,
+            message: `Too many signup attempts. Please try again in ${minutes} minute${minutes > 1 ? 's' : ''}.`
+          };
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [rateLimitInfo.retryAfter]);
 
   const handleChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -33,10 +78,49 @@ export function SignupPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+
+    // Check rate limit before attempting signup
+    const identifier = 'signup_attempt';
+    const rateLimitStatus = signupRateLimiter.check(identifier);
+    if (!rateLimitStatus.allowed) {
+      setRateLimitInfo({
+        blocked: true,
+        message: rateLimitStatus.message,
+        retryAfter: rateLimitStatus.retryAfter
+      });
+      return;
+    }
+
+    // Validate passwords match
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    // Validate password strength
+    if (formData.password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+
     setIsLoading(true);
     
     // Simulate signup process
     await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    // Record the signup attempt (successful or not, to prevent spam)
+    signupRateLimiter.recordFailure(identifier);
+    
+    // Update rate limit status
+    const newStatus = signupRateLimiter.check(identifier);
+    if (newStatus.message && !newStatus.allowed) {
+      setRateLimitInfo({
+        blocked: !newStatus.allowed,
+        message: newStatus.message,
+        retryAfter: newStatus.retryAfter
+      });
+    }
     
     setIsLoading(false);
     // after successful signup, navigate into the app
@@ -83,6 +167,33 @@ export function SignupPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              {/* Rate Limit Warning */}
+              {rateLimitInfo.blocked && (
+                <Alert variant="destructive">
+                  <ShieldAlert className="h-4 w-4" />
+                  <AlertTitle>Signup Temporarily Blocked</AlertTitle>
+                  <AlertDescription>
+                    {rateLimitInfo.message}
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {/* Error Alert */}
+              {error && !rateLimitInfo.blocked && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              {/* Warning when attempts are running low */}
+              {rateLimitInfo.message && !rateLimitInfo.blocked && (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{rateLimitInfo.message}</AlertDescription>
+                </Alert>
+              )}
+
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -239,9 +350,9 @@ export function SignupPage() {
                 <Button 
                   type="submit" 
                   className="w-full bg-success hover:bg-success/90" 
-                  disabled={isLoading}
+                  disabled={isLoading || rateLimitInfo.blocked}
                 >
-                  {isLoading ? 'Creating account...' : 'Start free trial'}
+                  {isLoading ? 'Creating account...' : rateLimitInfo.blocked ? 'Temporarily Blocked' : 'Start free trial'}
                 </Button>
               </form>
 
