@@ -48,7 +48,7 @@ export function Homepage() {
       role: 'Property Owner',
       properties: '12 Units',
       rating: 5,
-      comment: 'RentFlow has simplified my property management completely. The automated rent collection alone saves me hours every month.'
+      comment: 'ValtRealtor has simplified my property management completely. The automated rent collection alone saves me hours every month.'
     },
     {
       name: 'Mike Chen',
@@ -82,14 +82,15 @@ export function Homepage() {
             <img src="/assets/Valtara_AI_Logo.svg" alt="Valtara AI" className="h-8 w-8 object-contain" />
             <span className="font-bold text-xl text-foreground">ValtRealtor</span>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2 sm:space-x-4">
             {/* Theme toggle */}
             <ThemeToggle />
             <Button variant="ghost" onClick={() => router.push('/login')}>
               Sign In
             </Button>
             <Button className="bg-primary text-primary-foreground" onClick={() => router.push('/signup')}>
-              Get Started Free
+              <span className="hidden sm:inline">Get Started Free</span>
+              <span className="sm:hidden">Get Started</span>
             </Button>
           </div>
         </div>
@@ -105,11 +106,11 @@ export function Homepage() {
                   Trusted by 5,000+ Property Owners
                 </Badge>
                 <h1 className="text-4xl lg:text-6xl font-bold leading-tight">
-                  Property Management{' '}
-                  <span className="text-success">Simplified</span>
+                  Rent, Tenants, and Maintenance{' '}
+                  <span className="text-success">In One Dashboard</span>
                 </h1>
                 <p className="text-xl text-muted-foreground max-w-lg">
-                  Streamline your rental business with automated rent collection, tenant screening, maintenance management, and financial reporting using ValtRealtor.
+                  ValtRealtor replaces the spreadsheets and email chains landlords use to track rent, tenants, and maintenance — with ACH rent collection, background-checked tenant screening, a maintenance vendor marketplace, e-signature leases, and financial reports, all in one dashboard.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4">
@@ -121,7 +122,7 @@ export function Homepage() {
                   Start Free Trial
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
-                <Button variant="outline" size="lg">
+                <Button variant="outline" size="lg" onClick={() => router.push('/signup')}>
                   Watch Demo
                 </Button>
               </div>
@@ -166,10 +167,10 @@ export function Homepage() {
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-3xl lg:text-4xl font-bold mb-4">
-              Everything You Need to Manage Your Properties
+              What's Actually Included
             </h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              From tenant screening to financial reporting, ValtRealtor provides all the tools independent landlords need to succeed.
+              Six tools built around what independent landlords do every month — not a bundle of add-ons you'll never open.
             </p>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -201,7 +202,7 @@ export function Homepage() {
           </div>
           <div className="grid md:grid-cols-3 gap-8">
             {testimonials.map((testimonial, index) => (
-              <Card key={index} className="bg-white">
+              <Card key={index}>
                 <CardContent className="p-6 space-y-4">
                   <div className="flex items-center space-x-1">
                     {[...Array(testimonial.rating)].map((_, i) => (
@@ -227,10 +228,10 @@ export function Homepage() {
         <div className="container mx-auto px-4 text-center">
           <div className="max-w-3xl mx-auto space-y-8">
             <h2 className="text-3xl lg:text-4xl font-bold">
-              Ready to Transform Your Property Management?
+              See It Work With Your Own Properties
             </h2>
             <p className="text-xl text-white/85">
-              Join thousands of property owners who have streamlined their rental business with ValtRealtor. Start your free trial today.
+              Add a unit, run a tenant screening, or send a lease for signature. No credit card required to start.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button
@@ -244,7 +245,8 @@ export function Homepage() {
               <Button
                 variant="outline"
                 size="lg"
-                className="border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 dark:border-white/40 dark:text-white dark:hover:bg-white/10"
+                className="bg-transparent border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 dark:border-white/40 dark:text-white dark:hover:bg-white/10"
+                onClick={() => router.push('/signup')}
               >
                 Schedule Demo
               </Button>
@@ -263,7 +265,7 @@ export function Homepage() {
                 <span className="font-bold text-lg text-primary">ValtRealtor</span>
               </div>
               <p className="text-muted-foreground">
-                Simplifying property management for independent landlords.
+                Rent collection, tenant screening, maintenance, and leases for landlords who manage their own properties.
               </p>
             </div>
             <div>
@@ -292,7 +294,7 @@ export function Homepage() {
             </div>
           </div>
           <div className="pt-8 mt-8 border-t text-center text-muted-foreground">
-            <p>&copy; 2024 ValtRealtor. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} ValtRealtor. All rights reserved.</p>
           </div>
         </div>
       </footer>
