@@ -42,6 +42,7 @@ export function Homepage() {
     }
   ];
 
+  // Illustrative personas, not real customers — see disclosure in the section below.
   const testimonials = [
     {
       name: 'Sarah Johnson',
@@ -67,10 +68,10 @@ export function Homepage() {
   ];
 
   const stats = [
-    { value: '10,000+', label: 'Properties Managed' },
-    { value: '25,000+', label: 'Happy Tenants' },
-    { value: '$50M+', label: 'Rent Collected' },
-    { value: '99.9%', label: 'Uptime' }
+    { value: '12-Point', label: 'Tenant Screening Checks' },
+    { value: '4', label: 'Payment Methods Tracked' },
+    { value: '5', label: 'Auto-Categorized Expense Types' },
+    { value: '4', label: 'Lease Status States Tracked' }
   ];
 
   return (
@@ -103,7 +104,7 @@ export function Homepage() {
             <div className="space-y-8">
               <div className="space-y-4">
                 <Badge className="bg-success/10 text-success border-success/20">
-                  Trusted by 5,000+ Property Owners
+                  6 Tools. One Dashboard.
                 </Badge>
                 <h1 className="text-4xl lg:text-6xl font-bold leading-tight">
                   Rent, Tenants, and Maintenance{' '}
@@ -194,10 +195,10 @@ export function Homepage() {
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-3xl lg:text-4xl font-bold mb-4">
-              Loved by Property Owners Everywhere
+              Built for Landlords Managing a Few Units to a Few Dozen
             </h2>
             <p className="text-xl text-muted-foreground">
-              See what our customers have to say about ValtRealtor
+              Illustrative examples — not real customer accounts
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-8">
