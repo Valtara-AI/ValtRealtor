@@ -295,7 +295,7 @@ export function Homepage() {
             </div>
           </div>
           <div className="pt-8 mt-8 border-t text-center text-muted-foreground">
-            <p>&copy; {new Date().getFullYear()} ValtRealtor. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} Valtara Inc. All rights reserved.</p>
           </div>
         </div>
       </footer>
