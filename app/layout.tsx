@@ -36,20 +36,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
         <Providers>
           {children}
-          {/* LeadConnectorHQ chat widget */}
+          {/* Valt, Valtara's chat assistant (replaces the GHL widget, terminated Dec 2026) */}
           <Script
-            id="leadconnector-chat"
+            id="valt-assistant"
+            src="https://valtara.ai/assistant/valt.js"
+            data-site="realtor"
             strategy="afterInteractive"
-            dangerouslySetInnerHTML={{ __html: `
-              (function(){
-                var s=document.createElement('script');
-                s.src='https://widgets.leadconnectorhq.com/loader.js';
-                s.setAttribute('data-resources-url','https://widgets.leadconnectorhq.com/chat-widget/loader.js');
-                s.setAttribute('data-widget-id','67ff121f119caa7e6578236b');
-                s.async=true;
-                document.head.appendChild(s);
-              })();
-            ` }}
           />
         </Providers>
       </body>
